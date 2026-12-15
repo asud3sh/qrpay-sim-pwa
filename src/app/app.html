@@ -1,0 +1,265 @@
+<div class="shell">
+  <!-- Purple Header -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-name">QRPay</h1>
+            <p class="brand-sub">UAT SANDBOX</p>
+          </div>
+        </div>
+
+        <button type="button" class="settings-btn" (click)="openSettings()" aria-label="Configure endpoint"
+          title="Endpoint settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+        </button>
+      </div>
+      <h2 class="hero-title">QR Scan &amp; Pay</h2>
+      <button type="button" class="status-badge" (click)="openSettings()">
+        <span class="status-indicator" [class.connected]="isEndpointConnected()"></span>
+        <span>{{ statusLabel() }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Body -->
+  <main class="main">
+    @if (receipt(); as r) {
+    <!-- Receipt View -->
+    <section class="card receipt-card" aria-label="Payment Receipt">
+      <div class="receipt-icon-wrap" [class.failed]="!r.success">
+        @if (r.success) {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+        } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+        }
+      </div>
+
+      <h3 class="receipt-heading">
+        {{ r.success ? 'Payment Successful' : 'Payment Failed' }}
+      </h3>
+      <div class="receipt-amount">{{ r.amountDisplay }}</div>
+
+      <hr class="receipt-divider" />
+
+      <dl class="receipt-meta">
+        <div class="meta-row">
+          <dt>Terminal ID</dt>
+          <dd class="mono">{{ r.tid }}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>HTTP status</dt>
+          <dd class="mono">{{ r.httpStatus }}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>Time</dt>
+          <dd class="mono">{{ r.timestamp }}</dd>
+        </div>
+      </dl>
+
+      <button type="button" class="expand-link" (click)="serverResponseOpen.set(!serverResponseOpen())"
+        [attr.aria-expanded]="serverResponseOpen()">
+        <span class="tri" [class.open]="serverResponseOpen()">▸</span>
+        <span>Server response</span>
+      </button>
+
+      @if (serverResponseOpen()) {
+      <pre class="code-box">{{ r.serverResponse }}</pre>
+      }
+
+      <button type="button" class="primary-btn" (click)="startNewPayment()">
+        New payment
+      </button>
+    </section>
+    } @else {
+    <!-- Top Action Card: Scan QR / From gallery OR Paying to terminal / Rescan -->
+    <section class="card top-card" aria-label="Terminal Selection">
+      @if (hasTerminal()) {
+      <div class="terminal-active-row">
+        <div class="terminal-left">
+          <div class="shop-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M3 9l1.5-5h15L21 9" />
+              <path d="M5 9v11h14V9" />
+              <path d="M9 20v-6h6v6" />
+            </svg>
+          </div>
+          <div>
+            <div class="terminal-caption">Paying to terminal</div>
+            <div class="terminal-number">{{ tid() }}</div>
+          </div>
+        </div>
+
+        <button type="button" class="rescan-btn" (click)="openScanner()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+            <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+            <path d="M16 20h2a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <span>Rescan</span>
+        </button>
+      </div>
+      } @else {
+      <div class="dual-tiles">
+        <button type="button" class="tile tile-purple" (click)="openScanner()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2" />
+            <path d="M4 16v2a2 2 0 0 0 2 2h2" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v2" />
+            <path d="M16 20h2a2 2 0 0 0 2-2v-2" />
+            <line x1="7" y1="12" x2="17" y2="12" />
+          </svg>
+          <span>Scan QR</span>
+        </button>
+
+        <button type="button" class="tile tile-grey" (click)="openGallery()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="m21 15-4.5-4.5L9 18" />
+          </svg>
+          <span>From gallery</span>
+        </button>
+      </div>
+      }
+
+      <input #fileInputEl type="file" accept="image/*" class="sr-only" (change)="onGallerySelected($event)" />
+    </section>
+
+    <!-- Amount & Terminal Form Card -->
+    <section class="card form-card" aria-label="Payment Form">
+      <label class="field-label" for="amount-input">Enter amount</label>
+      <div class="amount-line">
+        <span class="npr-prefix">NPR</span>
+        <input id="amount-input" type="text" inputmode="decimal" placeholder="0.00" class="amount-input"
+          [value]="amountInput()" (input)="onAmountInput($any($event.target).value)" (blur)="onAmountBlur()" />
+      </div>
+
+      <div class="chip-group" role="group" aria-label="Preset amounts">
+        @for (amt of presetAmounts; track amt) {
+        <button type="button" class="chip-btn" [class.selected]="amountInput() === amt.toString()"
+          (click)="selectPreset(amt)">
+          {{ amt }}
+        </button>
+        }
+      </div>
+
+      <label class="field-label spacing-top" for="tid-input">Terminal ID</label>
+      <input id="tid-input" type="text" class="text-input" placeholder="Scan a QR or enter manually" [value]="tid()"
+        (input)="onTidInput($any($event.target).value)" />
+
+      <button type="button" class="expand-link" (click)="devDetailsOpen.set(!devDetailsOpen())"
+        [attr.aria-expanded]="devDetailsOpen()">
+        <span class="tri" [class.open]="devDetailsOpen()">▸</span>
+        <span>Developer details</span>
+      </button>
+
+      @if (devDetailsOpen()) {
+      <div class="dev-box">
+        <div>
+          <span class="dev-lbl">Endpoint URL</span>
+          <code class="code-box">{{ endpointUrl() || '(not configured)' }}</code>
+        </div>
+        <div>
+          <span class="dev-lbl">POST JSON Payload</span>
+          <pre class="code-box">{{ payloadJson() }}</pre>
+        </div>
+      </div>
+      }
+
+      <button type="button" class="primary-btn submit-btn" [disabled]="!canSubmit()" (click)="submitPayment()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        <span>{{ ctaLabel() }}</span>
+      </button>
+    </section>
+    }
+
+    @if (notice(); as n) {
+    <div class="toast-banner" [class.toast-err]="n.type === 'err'" role="status">
+      {{ n.text }}
+    </div>
+    }
+
+    <footer class="footer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 3 4 7v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V7l-8-4Z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+      <span>Test environment · no real money moves</span>
+    </footer>
+  </main>
+
+  <!-- Settings Modal — domain only -->
+  @if (settingsOpen()) {
+  <div class="backdrop" (click)="closeSettings()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-top">
+        <h3>UAT Endpoint Domain</h3>
+        <button type="button" class="x-btn" (click)="closeSettings()">✕</button>
+      </div>
+
+
+      <input id="endpoint-url" type="url" class="text-input" placeholder="server-to-notify.io" [value]="draftDomain()"
+        (input)="draftDomain.set($any($event.target).value)" />
+
+      @if (draftFullUrl()) {
+      <p class="modal-hint">
+        <code>{{ draftFullUrl() }}</code>
+      </p>
+      }
+
+      <div class="modal-btns">
+        <button type="button" class="btn-cancel" (click)="closeSettings()">Cancel</button>
+        <button type="button" class="btn-save" (click)="saveDomain()">Save</button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Camera Scanner Modal -->
+  @if (scannerOpen()) {
+  <div class="backdrop" (click)="stopScanner()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-top">
+        <h3>Scan QR Code</h3>
+        <button type="button" class="x-btn" (click)="stopScanner()">✕</button>
+      </div>
+
+      @if (scannerError()) {
+      <p class="modal-err">{{ scannerError() }}</p>
+      } @else {
+      <div class="cam-wrap">
+        <video #videoEl playsinline muted></video>
+        <div class="cam-frame"></div>
+      </div>
+      <p class="modal-hint centered">Align the QR code inside the frame.</p>
+      }
+
+      <div class="modal-btns">
+        <button type="button" class="btn-cancel full" (click)="stopScanner()">Close</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>
